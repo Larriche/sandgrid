@@ -1,6 +1,73 @@
 # SandGrid
 
-A local email testing tool with a SendGrid-compatible API. Point your application's SendGrid client at SandGrid during development and all outgoing emails are captured and displayed in the web UI instead of being delivered. You can also simulate email events (opens, clicks, bounces, etc.) and test webhook integrations without sending real mail.
+SandGrid is a local email sink for development, in the same spirit as [Mailhog](https://github.com/mailhog/MailHog) but designed for applications that talk to SendGrid rather than an SMTP server. If you have a fake email provider implementation that intercepts outgoing mail during local development and forwards it somewhere, SandGrid is the somewhere — it captures the messages and displays them in a web UI instead of delivering them.
+
+The send payload accepted by SandGrid's `/v1/mail/send` endpoint mirrors the [@sendgrid/mail](https://github.com/sendgrid/sendgrid-nodejs/tree/main/packages/mail) SDK payload. Webhook event payloads emitted by SandGrid also follow the SendGrid Event Webhook format, so your event handlers work against local data without any adaptation. You can trigger open, click, bounce, and other events from the UI or the API to exercise your webhook handlers end-to-end.
+
+## Usage
+
+The typical integration is a fake email provider class that you swap in for your real SendGrid client in local/test environments. It sends to SandGrid's `/v1/mail/send` endpoint, which accepts the same payload shape as the `@sendgrid/mail` SDK.
+
+```typescript
+type Attachment = {
+  filename: string;
+  content: string;       // base64-encoded
+  type?: string;
+  disposition?: "attachment" | "inline";
+  contentId?: string;
+};
+
+type SendEmailPayload = {
+  from: string;
+  to: string | string[];
+  cc?: string | string[];
+  bcc?: string | string[];
+  replyTo?: string;
+  subject?: string;
+  text?: string;
+  html?: string;
+  attachments?: Attachment[];
+};
+
+export class FakeEmailSDK {
+  private readonly baseUrl: string;
+  private apiKey = "";
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
+
+  setApiKey(apiKey: string): void {
+    this.apiKey = apiKey;
+  }
+
+  async send(payload: SendEmailPayload): Promise<void> {
+    const response = await fetch(`${this.baseUrl}/v1/mail/send`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`SandGrid rejected the message: ${response.status} ${response.statusText}`);
+    }
+  }
+}
+```
+
+Wire it up alongside your real client:
+
+```typescript
+const emailClient =
+  process.env.NODE_ENV === "production"
+    ? new RealSendGridSDK()
+    : new FakeEmailSDK("http://localhost:3025");
+
+emailClient.setApiKey(process.env.SENDGRID_API_KEY ?? "SG.local-dev-key");
+```
 
 ## Running with Docker
 
