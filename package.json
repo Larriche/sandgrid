@@ -1,0 +1,16 @@
+{
+  "name": "sandgrid",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @sandgrid/api",
+    "dev:web": "npm run dev -w @sandgrid/web",
+    "build:api": "npm run build -w @sandgrid/api",
+    "build:web": "npm run build -w @sandgrid/web",
+    "check:api": "npm run check -w @sandgrid/api",
+    "check:web": "npm run check -w @sandgrid/web"
+  }
+}

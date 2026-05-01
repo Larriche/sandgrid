@@ -1,0 +1,29 @@
+{
+  "name": "@sandgrid/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "run-p dev:build dev:serve",
+    "dev:build": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js --watch",
+    "dev:serve": "wait-on dist/server.js && node --watch dist/server.js",
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js",
+    "start": "node dist/server.js",
+    "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "express": "^4.21.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.13.9",
+    "esbuild": "^0.25.0",
+    "npm-run-all": "^4.1.5",
+    "typescript": "^5.7.3",
+    "wait-on": "^8.0.1"
+  }
+}

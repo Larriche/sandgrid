@@ -1,0 +1,30 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    ports:
+      - "3025:3025"
+    volumes:
+      - api-data:/data
+    environment:
+      PORT: "3025"
+      SANDGRID_API_KEY: "SG.local-dev-key"
+      SANDGRID_DB_PATH: /data/sandgrid.db
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/web:/app/apps/web
+      - /app/apps/web/node_modules
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  api-data:
