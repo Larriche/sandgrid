@@ -6,6 +6,7 @@ import { buildEventPayload, dispatchWebhookEvent } from "./webhook.ts";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3025);
+const host = process.env.API_HOST ?? "127.0.0.1";
 const apiKey = process.env.SANDGRID_API_KEY ?? "SG.local-dev-key";
 const db = new SandgridDatabase(process.env.SANDGRID_DB_PATH);
 
@@ -14,7 +15,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use((_req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   next();
 });
 
@@ -36,7 +37,7 @@ app.get("/health", (_req, res) => {
 app.post("/v1/mail/send", requireAuth, (req, res) => {
   const parsed = sdkMailSendSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({
+    return res.status(422).json({
       error: "Validation failed",
       details: parsed.error.issues.map((issue) => ({
         path: issue.path.join("."),
@@ -97,7 +98,7 @@ app.get("/v1/event-webhook/status", requireAuth, (_req, res) => {
 app.put("/v1/event-webhook/config", requireAuth, (req, res) => {
   const parsed = webhookConfigSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({
+    return res.status(422).json({
       error: "Validation failed",
       details: parsed.error.issues.map((issue) => ({
         path: issue.path.join("."),
@@ -114,11 +115,20 @@ app.put("/v1/event-webhook/config", requireAuth, (req, res) => {
     timeoutMs: parsed.data.timeoutMs ?? current.timeoutMs,
   };
 
-  if (!updatedConfig.targetUrl) {
-    updatedConfig.enabled = false;
-  }
-
   return res.json({ config: db.updateWebhookConfig(updatedConfig) });
+});
+
+app.delete("/v1/messages/:id", requireAuth, (req, res) => {
+  const deleted = db.deleteMessageById(req.params.id);
+  if (!deleted) {
+    return res.status(404).json({ error: "Not found" });
+  }
+  return res.json({ deleted: true });
+});
+
+app.delete("/v1/messages", requireAuth, (_req, res) => {
+  const count = db.deleteAllMessages();
+  return res.json({ deleted: count });
 });
 
 app.post("/v1/messages/:id/events", requireAuth, async (req, res) => {
@@ -129,7 +139,7 @@ app.post("/v1/messages/:id/events", requireAuth, async (req, res) => {
 
   const parsed = messageEventCreateSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({
+    return res.status(422).json({
       error: "Validation failed",
       details: parsed.error.issues.map((issue) => ({
         path: issue.path.join("."),
@@ -200,6 +210,7 @@ app.post("/v1/events/:id/retry", requireAuth, async (req, res) => {
   return res.json({ eventId: event.id, delivery });
 });
 
-app.listen(port, () => {
-  console.log(`SandGrid API listening on http://localhost:${port}`);
+app.listen(port, host, () => {
+  const displayHost = host === "0.0.0.0" ? "localhost" : host;
+  console.log(`SandGrid API listening on http://${displayHost}:${port}`);
 });

@@ -39,6 +39,29 @@ export function ActivityView(props: ActivityViewProps) {
     }
   }
 
+  if (deliveries.length === 0) {
+    return (
+      <section className="view-single inbox-empty-shell">
+        <div className="card inbox-empty-card">
+          <div className="inbox-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28">
+              <path
+                d="M22 12h-4l-3 9L9 3l-3 9H2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <h3>No activity yet</h3>
+          <p className="muted">Webhook delivery attempts will appear here.</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="view-single">
       <div className="card activity-card">

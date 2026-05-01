@@ -304,6 +304,16 @@ export class SandgridDatabase {
     return result.changes > 0;
   }
 
+  deleteMessageById(id: string): boolean {
+    const result = this.db.prepare(`DELETE FROM messages WHERE id = ?`).run(id);
+    return result.changes > 0;
+  }
+
+  deleteAllMessages(): number {
+    const result = this.db.prepare(`DELETE FROM messages`).run();
+    return result.changes;
+  }
+
   getMessageRawById(id: string): MessageRaw | null {
     const statement = this.db.prepare(`
       SELECT

@@ -82,6 +82,8 @@ docker compose up --build
 
 The SQLite database is persisted in a Docker volume so captured messages survive container restarts.
 
+By default, Docker publishes both ports only on the loopback interface (`127.0.0.1`) so SandGrid is not reachable from other machines on your network.
+
 ## Sending an email
 
 **Endpoint:** `POST /v1/mail/send`  
@@ -227,8 +229,11 @@ Environment variables for the API container:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `API_HOST` | `127.0.0.1` | Interface the API binds to when running directly (outside Docker). |
 | `PORT` | `3025` | Port the API listens on |
 | `SANDGRID_API_KEY` | `SG.local-dev-key` | Bearer token required for all requests |
 | `SANDGRID_DB_PATH` | `/data/sandgrid.db` | Path to the SQLite database file |
+
+In Docker, `API_HOST` is set to `0.0.0.0` inside the container, while port publishing remains localhost-only via `127.0.0.1:<host-port>:<container-port>` mappings.
 
 Override these in `docker-compose.yml` or via a `.env` file alongside it.

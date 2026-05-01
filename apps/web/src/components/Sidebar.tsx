@@ -16,7 +16,6 @@ export function Sidebar(props: SidebarProps) {
           <span className="brand-sand">Sand</span>
           <span className="brand-grid">Grid</span>
         </h1>
-        <p>Local SendGrid-style sandbox</p>
       </div>
 
       <nav className="menu-block">

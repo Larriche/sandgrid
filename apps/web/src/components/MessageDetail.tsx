@@ -1,4 +1,4 @@
-import { type FormEvent, type SyntheticEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { eventOptions } from "../constants";
 import type { MessageDetail as MessageDetailType } from "../types";
 
@@ -17,11 +17,11 @@ type MessageDetailProps = {
   selectedId: string | null;
   selectedDetail: MessageDetailType | null;
   onCreateEvent: (eventType: string, url?: string) => void;
+  onDeleteMessage: (id: string) => void;
 };
 
-export function MessageDetail({ busy, selectedId, selectedDetail, onCreateEvent }: MessageDetailProps) {
+export function MessageDetail({ busy, selectedId, selectedDetail, onCreateEvent, onDeleteMessage }: MessageDetailProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>("message");
-  const [htmlFrameHeight, setHtmlFrameHeight] = useState(560);
   const [eventType, setEventType] = useState<(typeof eventOptions)[number]>("open");
   const [eventUrl, setEventUrl] = useState("");
 
@@ -67,13 +67,6 @@ export function MessageDetail({ busy, selectedId, selectedDetail, onCreateEvent 
 </html>`;
   }, [selectedDetail]);
 
-  function onHtmlPreviewLoad(event: SyntheticEvent<HTMLIFrameElement>) {
-    const doc = event.currentTarget.contentDocument;
-    if (!doc) return;
-    const nextHeight = Math.max(doc.body?.scrollHeight ?? 0, doc.documentElement?.scrollHeight ?? 0, 320);
-    setHtmlFrameHeight(Math.min(nextHeight + 8, 1800));
-  }
-
   function onSubmitEvent(e: FormEvent) {
     e.preventDefault();
     onCreateEvent(eventType, eventType === "click" ? eventUrl : undefined);
@@ -89,73 +82,92 @@ export function MessageDetail({ busy, selectedId, selectedDetail, onCreateEvent 
 
   return (
     <div className="card detail-card">
-      <div className="detail-tabs" role="tablist" aria-label="Message detail tabs">
-        {(["message", "attachments", "webhook", "raw"] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab}
-            className={activeTab === tab ? "tab-button active" : "tab-button"}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab === "message" && "Message"}
-            {tab === "attachments" && `Attachments (${attachments.length})`}
-            {tab === "webhook" && "Trigger Webhook"}
-            {tab === "raw" && "Raw Payload"}
-          </button>
-        ))}
+      <div className="detail-header-row">
+        <div className="detail-tabs" role="tablist" aria-label="Message detail tabs">
+          {(["message", "attachments", "webhook", "raw"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              className={activeTab === tab ? "tab-button active" : "tab-button"}
+              onClick={() => setActiveTab(tab)}
+            >
+              {tab === "message" && "Message"}
+              {tab === "attachments" && `Attachments (${attachments.length})`}
+              {tab === "webhook" && "Trigger Webhook"}
+              {tab === "raw" && "Raw Payload"}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="delete-message-button"
+          onClick={() => selectedId && onDeleteMessage(selectedId)}
+          disabled={busy || !selectedId}
+          title="Delete this message"
+          aria-label="Delete this message"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Delete
+        </button>
       </div>
 
       {activeTab === "message" && (
         <div className="tab-panel">
-          <details className="collapsible">
-            <summary>Sender Info</summary>
-            <dl className="detail-fields">
-              <div className="detail-field">
-                <dt>From</dt>
-                <dd>{selectedDetail.fromEmail}</dd>
-              </div>
-              <div className="detail-field">
-                <dt>Subject</dt>
-                <dd>{selectedDetail.subject ?? "(none)"}</dd>
-              </div>
-              <div className="detail-field">
-                <dt>Reply-To</dt>
-                <dd>{selectedDetail.replyTo ?? "(none)"}</dd>
-              </div>
-            </dl>
-          </details>
+          <div className="collapsible-row">
+            <details className="collapsible">
+              <summary>Sender Info</summary>
+              <dl className="detail-fields">
+                <div className="detail-field">
+                  <dt>From</dt>
+                  <dd>{selectedDetail.fromEmail}</dd>
+                </div>
+                <div className="detail-field">
+                  <dt>Subject</dt>
+                  <dd>{selectedDetail.subject ?? "(none)"}</dd>
+                </div>
+                <div className="detail-field">
+                  <dt>Reply-To</dt>
+                  <dd>{selectedDetail.replyTo ?? "(none)"}</dd>
+                </div>
+                <div className="detail-field">
+                  <dt>Received At</dt>
+                  <dd>{new Date(selectedDetail.receivedAt).toLocaleString("en-US", { dateStyle: "long", timeStyle: "medium" })}</dd>
+                </div>
+              </dl>
+            </details>
 
-          <details className="collapsible">
-            <summary>Recipient Info</summary>
-            <dl className="detail-fields">
-              <div className="detail-field">
-                <dt>Recipients</dt>
-                <dd>
-                  <div className="recipient-chips">
-                    {selectedDetail.recipients.map((recipient) => (
-                      <span key={`${recipient.type}-${recipient.email}`} className="recipient-chip">
-                        {recipient.type}:{recipient.email}
-                      </span>
-                    ))}
-                  </div>
-                </dd>
-              </div>
-            </dl>
-          </details>
+            <details className="collapsible">
+              <summary>Recipient Info</summary>
+              <dl className="detail-fields">
+                <div className="detail-field">
+                  <dt>Recipients</dt>
+                  <dd>
+                    <div className="recipient-chips">
+                      {selectedDetail.recipients.map((recipient) => (
+                        <span key={`${recipient.type}-${recipient.email}`} className="recipient-chip">
+                          {recipient.type}:{recipient.email}
+                        </span>
+                      ))}
+                    </div>
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          </div>
 
           {selectedDetail.htmlBody ? (
             <div className="content-block">
-              <h3>Rendered HTML</h3>
               <div className="html-preview-shell">
                 <iframe
                   title="Rendered email HTML preview"
                   className="html-preview-frame"
                   srcDoc={htmlPreviewSrcDoc}
-                  sandbox="allow-same-origin allow-popups"
-                  onLoad={onHtmlPreviewLoad}
-                  style={{ height: `${htmlFrameHeight}px` }}
+                  sandbox="allow-popups"
+                  style={{ height: "800px" }}
                   loading="lazy"
                 />
               </div>
@@ -177,17 +189,26 @@ export function MessageDetail({ busy, selectedId, selectedDetail, onCreateEvent 
             <p className="muted">No attachments for this message.</p>
           ) : (
             <ul className="attachment-list">
-              {attachments.map((attachment, index) => (
-                <li key={`${attachment.filename ?? "attachment"}-${index}`} className="attachment-card">
-                  <h4>{attachment.filename ?? `Attachment ${index + 1}`}</h4>
-                  <p><span>Type</span>{attachment.type ?? "(unspecified)"}</p>
-                  <p><span>Disposition</span>{attachment.disposition ?? "(unspecified)"}</p>
-                  <p>
-                    <span>Size</span>
-                    {attachment.content ? `${attachment.content.length} chars (base64)` : "(no content)"}
-                  </p>
-                </li>
-              ))}
+              {attachments.map((attachment, index) => {
+                const mime = attachment.type ?? "application/octet-stream";
+                const dataUrl = attachment.content ? `data:${mime};base64,${attachment.content}` : null;
+                const filename = attachment.filename ?? `attachment-${index + 1}`;
+                return (
+                  <li key={`${filename}-${index}`} className="attachment-card">
+                    <div className="attachment-info">
+                      <span className="attachment-filename">{filename}</span>
+                      <span className="attachment-meta">{mime}</span>
+                    </div>
+                    {dataUrl ? (
+                      <a className="attachment-download" href={dataUrl} download={filename}>
+                        Download
+                      </a>
+                    ) : (
+                      <span className="muted">No content</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

@@ -9,9 +9,11 @@ type InboxViewProps = {
   selectedDetail: MessageDetailType | null;
   onCreateEvent: (eventType: string, url?: string) => void;
   onSelectMessage: (id: string) => void;
+  onDeleteMessage: (id: string) => void;
+  onClearAllMessages: () => void;
 };
 
-export function InboxView({ busy, messages, selectedId, selectedDetail, onCreateEvent, onSelectMessage }: InboxViewProps) {
+export function InboxView({ busy, messages, selectedId, selectedDetail, onCreateEvent, onSelectMessage, onDeleteMessage, onClearAllMessages }: InboxViewProps) {
   if (messages.length === 0) {
     return (
       <section className="view-single inbox-empty-shell">
@@ -41,12 +43,15 @@ export function InboxView({ busy, messages, selectedId, selectedDetail, onCreate
         messages={messages}
         selectedId={selectedId}
         onSelectMessage={onSelectMessage}
+        onClearAllMessages={onClearAllMessages}
+        busy={busy}
       />
       <MessageDetail
         busy={busy}
         selectedId={selectedId}
         selectedDetail={selectedDetail}
         onCreateEvent={onCreateEvent}
+        onDeleteMessage={onDeleteMessage}
       />
     </section>
   );

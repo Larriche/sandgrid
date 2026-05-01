@@ -22,7 +22,12 @@ RUN npm ci -w @sandgrid/api --omit=dev
 
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 
-RUN mkdir -p /data
+RUN mkdir -p /data \
+    && addgroup -S sandgrid && adduser -S sandgrid -G sandgrid \
+    && chown -R sandgrid:sandgrid /app /data
+
+USER sandgrid
+
 ENV PORT=3025
 ENV SANDGRID_DB_PATH=/data/sandgrid.db
 

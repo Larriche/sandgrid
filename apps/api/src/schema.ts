@@ -39,12 +39,22 @@ export const sdkMailSendSchema = z
 
 export type SdkMailSendPayload = z.infer<typeof sdkMailSendSchema>;
 
-export const webhookConfigSchema = z.object({
-  targetUrl: z.string().url().nullable().optional(),
-  authHeader: z.string().optional(),
-  enabled: z.boolean().optional(),
-  timeoutMs: z.number().int().min(100).max(30000).optional(),
-});
+export const webhookConfigSchema = z
+  .object({
+    targetUrl: z.string().url().nullable().optional(),
+    authHeader: z.string().optional(),
+    enabled: z.boolean().optional(),
+    timeoutMs: z.number().int().min(100).max(30000).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.enabled === true && !value.targetUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["targetUrl"],
+        message: "targetUrl is required when webhook dispatching is enabled",
+      });
+    }
+  });
 
 const eventTypeSchema = z.enum([
   "open",
